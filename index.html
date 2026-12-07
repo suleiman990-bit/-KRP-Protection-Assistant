@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KRP Protection Engineering Assistant</title>
+    <style>
+        :root {
+            --primary: #004b87;
+            --secondary: #f39c12;
+            --bg: #f4f7f6;
+            --text: #333;
+            --card: #fff;
+            --danger: #d9534f;
+            --success: #28a745;
+            --sidebar-bg: #e9ecef;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: var(--primary); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+        header h1 { margin: 0; font-size: 20px; }
+        .header-btns { display: flex; gap: 10px; }
+        .btn { border: none; padding: 8px 15px; cursor: pointer; font-weight: bold; border-radius: 4px; transition: 0.2s; }
+        .btn-lang { background: var(--secondary); color: #000; }
+        .btn-print { background: var(--success); color: #fff; }
+        .app-container { display: flex; flex: 1; }
+        .sidebar { width: 250px; background: var(--sidebar-bg); padding: 20px; border-right: 1px solid #ccc; overflow-y: auto; }
+        .sidebar h3 { color: var(--primary); border-bottom: 2px solid var(--secondary); padding-bottom: 5px; }
+        .substation-list { list-style: none; padding: 0; margin: 0; }
+        .substation-list li { padding: 10px; cursor: pointer; border-bottom: 1px solid #ddd; font-weight: bold; color: #555; }
+        .substation-list li:hover { background: #d1d8e0; color: var(--primary); }
+        .substation-list li.active { background: var(--primary); color: white; }
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-box input { flex: 1; padding: 15px; border: 2px solid var(--primary); border-radius: 8px; font-size: 16px; }
+        .card { background: var(--card); padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .card h2 { color: var(--primary); border-bottom: 2px solid var(--secondary); padding-bottom: 10px; margin-top: 0; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; background: #fafafa; }
+        .output-box { background: #e3f2fd; border-left: 5px solid var(--primary); padding: 15px; border-radius: 4px; margin-bottom: 15px; }
+        .output-box strong { display: block; color: var(--primary); font-size: 16px; margin-bottom: 5px; }
+        .output-box span.val { font-size: 22px; font-weight: bold; color: var(--danger); }
+        .formula { font-family: 'Courier New', monospace; background: #fff3cd; padding: 10px; border-radius: 4px; color: #856404; font-size: 13px; margin-top: 5px; direction: ltr; }
+        .tcc-data { background: #e8f5e9; border-left: 5px solid #4caf50; padding: 15px; border-radius: 4px; margin-bottom: 15px; }
+        .tcc-data h3 { margin: 0 0 10px 0; color: #2e7d32; font-size: 16px; }
+        .tcc-data p { margin: 5px 0; font-size: 14px; }
+        .tcc-data span { font-weight: bold; color: #1b5e20; }
+        .notes-section { background: #fff8e1; border: 1px solid #ffe082; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        .notes-section h3 { margin-top: 0; color: #f57f17; }
+        .notes-section textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; resize: vertical; }
+        .note-saved { color: var(--success); font-size: 12px; font-weight: bold; margin-top: 5px; display: none; }
+        [dir="rtl"] .sidebar { border-right: none; border-left: 1px solid #ccc; }
+        [dir="rtl"] .input-group label, [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+        [dir="rtl"] .output-box { border-left: none; border-right: 5px solid var(--primary); }
+        [dir="rtl"] .tcc-data { border-left: none; border-right: 5px solid #4caf50; }
+        .hidden { display: none !important; }
+        .type-badge { display: inline-block; background: var(--secondary); color: #000; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+        @media (max-width: 760px) {
+            header { padding: 12px 15px; gap: 12px; flex-wrap: wrap; }
+            header h1 { font-size: 17px; }
+            .app-container { flex-direction: column; }
+            .sidebar { width: 100%; max-height: 220px; border-right: 0; border-bottom: 1px solid #ccc; }
+            .main-content { padding: 15px; }
+            .grid-2 { grid-template-columns: 1fr; gap: 0; }
+            .card { padding: 18px; }
+        }
+        @media print {
+            header, .sidebar, .search-box, .btn-print, .no-print { display: none !important; }
+            .app-container { display: block; }
+            .main-content { padding: 0; overflow: visible; }
+            .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; margin-bottom: 10px; }
+            body { background: white; }
+            .notes-section { border: 1px solid #333; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="siteTitle">Karbala Refinery - Engineering Assistant</h1>
+        <div class="header-btns">
+            <button class="btn btn-print" onclick="window.print()" id="btnPrint">🖨️ Print / PDF</button>
+            <button class="btn btn-lang" onclick="toggleLanguage()" id="langBtn">العربية</button>
+        </div>
+    </header>
+    <div class="app-container">
+        <div class="sidebar">
+            <h3 id="lblSubstations">Substations</h3>
+            <ul class="substation-list" id="substationList"></ul>
+        </div>
+        <div class="main-content">
+            <div class="search-box no-print">
+                <input type="text" id="searchInput" placeholder="Search (e.g., 09-PM-104A, 1E1-MCC)" oninput="searchEquipment()">
+            </div>
+            <div id="welcomeMsg" class="card">
+                <h2 id="welcomeTitle">Welcome to KRP Engineering Assistant</h2>
+                <p id="welcomeText">Please select a substation from the left sidebar or search for an equipment tag to view calculations and settings.</p>
+            </div>
+            <div id="noResult" class="card hidden" style="text-align: center; color: var(--danger);">
+                <h2 id="noResultText">No equipment found.</h2>
+            </div>
+            <div id="equipmentDetails" class="hidden">
+                <div class="card">
+                    <span class="type-badge" id="badgeType">MOTOR</span>
+                    <h2 id="equipName">Equipment Name</h2>
+                    <div class="grid-2">
+                        <div>
+                            <p><strong id="lblRelayType">Relay Type:</strong> <span id="valRelayType">-</span></p>
+                            <p><strong id="lblCT">Phase CT Ratio:</strong> <span id="valCT">-</span></p>
+                            <p><strong id="lblGCT">Ground CT Ratio:</strong> <span id="valGCT">-</span></p>
+                        </div>
+                        <div>
+                            <p><strong id="lblVoltage">Voltage:</strong> <span id="valVoltage">-</span></p>
+                            <p><strong id="lblPower">Rating / Power:</strong> <span id="valPower">-</span></p>
+                            <p><strong id="lblSubstation">Substation:</strong> <span id="valSubstation">-</span></p>
+                        </div>
+                    </div>
+                </div>
+                <div id="tccSection" class="card hidden">
+                    <h2 id="lblTccTitle">TCC Graph Data (ETAP)</h2>
+                    <div class="tcc-data">
+                        <p><strong>Overload Pickup (49M/51):</strong> <span id="valTccPickup">-</span> [In]</p>
+                        <p><strong>Time Dial / Time Constant:</strong> <span id="valTccDial">-</span></p>
+                        <p><strong>Curve Type:</strong> <span id="valTccCurve">-</span></p>
+                        <p><strong>Inst. Pickup:</strong> <span id="valTccInst">-</span></p>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <h2 id="lblInputs">1. Electrical Inputs</h2>
+                        <div class="input-group">
+                            <label id="lblRatedCurrent">Rated / Bus Current [A]:</label>
+                            <input type="number" id="inRatedCurrent" value="0" step="0.1" oninput="calculateAll()">
+                        </div>
+                        <div class="input-group">
+                            <label id="lblCTRatio">Phase CT Ratio (Primary):</label>
+                            <input type="number" id="inCTRatio" value="0" step="1" oninput="calculateAll()">
+                        </div>
+                        <div class="input-group">
+                            <label id="lblGCTRatio">Ground CT Ratio (Primary):</label>
+                            <input type="number" id="inGCTRatio" value="0" step="1" oninput="calculateAll()">
+                        </div>
+                        <div id="motorInputs">
+                            <div class="input-group">
+                                <label id="lblSafeStall">Safe Stall Time (Hot) [s]:</label>
+                                <input type="number" id="inSafeStall" value="0" step="0.1" oninput="calculateAll()">
+                            </div>
+                            <div class="input-group">
+                                <label id="lblLRCSetting">Locked Rotor Current (x Ir):</label>
+                                <input type="number" id="inLRCSetting" value="6" step="0.1" oninput="calculateAll()">
+                            </div>
+                        </div>
+                        <div id="switchgearInputs" class="hidden">
+                            <div class="input-group">
+                                <label id="lblOcFactor">Overload Factor (51):</label>
+                                <input type="number" id="inOcFactor" value="1.3" step="0.05" oninput="calculateAll()">
+                            </div>
+                            <div class="input-group">
+                                <label id="lblGfFactor">Ground Fault Factor (51N):</label>
+                                <input type="number" id="inGfFactor" value="0.3" step="0.05" oninput="calculateAll()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2 id="lblOutputs">2. Auto-Calculated Settings</h2>
+                        <div id="motorOutputs">
+                            <div class="output-box">
+                                <strong id="lbl49M">49M - Thermal Overload</strong>
+                                <div>Setting: <span class="val" id="out49M">0.00</span> [In]</div>
+                                <div class="formula" id="formula49M">Ir x 1.1 x (1 / Phase CT)</div>
+                            </div>
+                            <div class="output-box">
+                                <strong id="lbl51LR">51LR - Jam Protection</strong>
+                                <div>Setting: <span class="val" id="out51LR">0.00</span> [In]</div>
+                                <div class="formula" id="formula51LR">Ir x 2.5 x (1 / Phase CT)</div>
+                            </div>
+                            <div class="output-box">
+                                <strong id="lblTau">Time Constant (τ)</strong>
+                                <div>Calculated: <span class="val" id="outTau" style="color: #004b87;">0.0</span> [s]</div>
+                                <div class="formula" id="formulaTau">Safe Stall / Ln(LRC² / (LRC² - (Ir*1.1)²))</div>
+                            </div>
+                        </div>
+                        <div id="switchgearOutputs" class="hidden">
+                            <div class="output-box">
+                                <strong id="lbl51">51 - Overcurrent (PHLPTOC)</strong>
+                                <div>Setting: <span class="val" id="out51">0.00</span> [In]</div>
+                                <div class="formula" id="formula51">Rated Current x Overload Factor x (1 / Phase CT)</div>
+                            </div>
+                            <div class="output-box">
+                                <strong id="lbl51N">51N / 50G - Earth Fault</strong>
+                                <div>Setting: <span class="val" id="out51N">0.00</span> [In]</div>
+                                <div class="formula" id="formula51N">Rated Current x GF Factor x (1 / Ground CT)</div>
+                            </div>
+                        </div>
+                        <div class="output-box" style="background: #fff3cd; border-left-color: var(--secondary);">
+                            <strong id="lbl50G">50G - Earth Fault (Standard)</strong>
+                            <div>Setting: <span class="val" id="out50G" style="color: #856404;">0.00</span> [In]</div>
+                            <div class="formula" id="formula50G">GF Level x 0.2 x (1 / Ground CT)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="notes-section">
+                    <h3 id="lblNotes">📝 Engineering Notes / Remarks</h3>
+                    <textarea id="equipNotes" placeholder="Type your engineering notes here. It will be saved automatically..." oninput="saveNote()"></textarea>
+                    <div class="note-saved" id="noteSavedMsg">✔ Saved successfully</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const equipmentDB = {
+            "33-PM-001C": { substation: "1C1", type: "motor", name: { en: "33-PM-001C/D/E/F (C.W. CIR. PUMP)", ar: "المضخة 33-PM-001C/D/E/F" }, relay: "REM 615 (ABB)", voltage: "11 kV", power: "1200 kW", inputs: { rated: 79.5, safeStall: 30.4, ctPhase: 150, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 } },
+            "01-PM-052A": { substation: "1C1", type: "motor", name: { en: "01-PM-052A (HVGO PUMP - 950kW)", ar: "مضخة HVGO - 01-PM-052A" }, relay: "REM 615 (ABB)", voltage: "3.3 kV", power: "950 kW", inputs: { rated: 190.7, safeStall: 23.9, ctPhase: 300, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 } },
+            "7A1-MCC-6-1": { substation: "7A1", type: "switchgear", name: { en: "7A1-MCC-6-1 (0.38kV Incomer)", ar: "المغذي الداخل 7A1-MCC-6-1" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "1.5 MVA TR", inputs: { rated: 2279.0, ctPhase: 2500, ctGround: 2500, ocFactor: 1.3, gfFactor: 0.3 } },
+            "3A3-EGSB-6-1": { substation: "3A3", type: "switchgear", name: { en: "3A3-EGSB-6-1(E) (480kW Generator)", ar: "مولد 3A3-EGSB-6-1(E)" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "480 kW Gen", inputs: { rated: 730, ctPhase: 1250, ctGround: 1250, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.81, dial: "0.32 (Time Dial)", curve: "IEC Very Inv.", inst: "-" } },
+            "6D2-SWG-4-1A": { substation: "6D2", type: "switchgear", name: { en: "6D2-SWG-4-1A, B (3.3kV Incomer - 10MVA TR)", ar: "المغذي الداخل 6D2-SWG-4-1A, B" }, relay: "REF 620 (ABB)", voltage: "3.3 kV", power: "10 MVA TR", inputs: { rated: 1749.5, ctPhase: 2000, ctGround: 2000, ocFactor: 1.3, gfFactor: 0.5 }, tcc: { pickup: 1.14, dial: "0.28 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "1G1-MCC-6-1": { substation: "1G1", type: "switchgear", name: { en: "1G1-MCC-6-1A, B (0.38kV Incomer - 2.5MVA TR)", ar: "المغذي الداخل 1G1-MCC-6-1A, B" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "2.5 MVA TR", inputs: { rated: 3798.4, ctPhase: 4000, ctGround: 4000, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.23, dial: "0.44 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "52-PM-405A": { substation: "4D1", type: "motor", name: { en: "52-PM-405A,B (275kW Motor)", ar: "محرك 52-PM-405A,B" }, relay: "REM 615 (ABB)", voltage: "3.3 kV", power: "275 kW", inputs: { rated: 58, safeStall: 20, ctPhase: 100, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.59, dial: "900 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "4D1-EGSB-6-1": { substation: "4D1", type: "switchgear", name: { en: "4D1-EGSB-6-1(E) (440kW Generator)", ar: "مولد 4D1-EGSB-6-1(E)" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "440 kW Gen", inputs: { rated: 835.6, ctPhase: 1250, ctGround: 1250, ocFactor: 1.1, gfFactor: 0.3 }, tcc: { pickup: 0.74, dial: "0.23 (Time Dial)", curve: "IEC Very Inv.", inst: "-" } },
+            "4D1-TR-46-1A": { substation: "4D1", type: "switchgear", name: { en: "4D1-TR-46-1A (2 MVA Transformer)", ar: "محول 4D1-TR-46-1A" }, relay: "REF 620 (ABB)", voltage: "3.3/0.4 kV", power: "2 MVA", inputs: { rated: 3000, ctPhase: 3000, ctGround: 3000, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.32, dial: "0.38 (Time Dial)", curve: "IEC Very Inv.", inst: "12 (x CT Sec) / 0.04s" } },
+            "1I1-MCC-6-1": { substation: "1I1", type: "switchgear", name: { en: "1I1-MCC-6-1A, B (0.38kV Incomer - 2MVA TR)", ar: "المغذي الداخل 1I1-MCC-6-1A, B" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "2 MVA TR", inputs: { rated: 3038.7, ctPhase: 3000, ctGround: 3150, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.32, dial: "0.38 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "3B1-MCC-6-3A": { substation: "3B1", type: "switchgear", name: { en: "3B1-MCC-6-3A, B (Bus Tie - 2.5MVA TR)", ar: "الرابط 3B1-MCC-6-3A, B" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "2.5 MVA TR", inputs: { rated: 3798.4, ctPhase: 4000, ctGround: 4000, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.23, dial: "0.42 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "3B14,17-MCC-6-1": { substation: "3B1", type: "switchgear", name: { en: "3B14,17-MCC-6-1 (Outgoing Feeder - 415kVA)", ar: "المغذي الخارج 3B14,17-MCC-6-1" }, relay: "REF 615 (ABB)", voltage: "0.38 kV", power: "415 kVA Load", inputs: { rated: 630, ctPhase: 750, ctGround: 4000, ocFactor: 1.1, gfFactor: 0.3 }, tcc: { pickup: 0.93, dial: "1.2 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "3B1-MCC-6-4A": { substation: "3B1", type: "switchgear", name: { en: "3B1-MCC-6-4A, B (Incomer - 2.5MVA TR)", ar: "المغذي الداخل 3B1-MCC-6-4A, B" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "2.5 MVA TR", inputs: { rated: 3798.4, ctPhase: 4000, ctGround: 4000, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.23, dial: "0.56 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "1B1-TR-46-1A": { substation: "1B1", type: "switchgear", name: { en: "1B1-TR-46-1A, B (2.5 MVA Transformer)", ar: "محول 1B1-TR-46-1A, B" }, relay: "REF 615 (ABB)", voltage: "3.3 kV", power: "2.5 MVA", inputs: { rated: 437.4, ctPhase: 600, ctGround: 50, ocFactor: 1.3, gfFactor: 0.2 }, tcc: { pickup: 0.95, dial: "0.58 (Time Dial)", curve: "IEC VI", inst: "17 (x CT Sec) / 40ms" } },
+            "1B1-TR-46-2A": { substation: "1B1", type: "switchgear", name: { en: "1B1-TR-46-2A, B (2.0 MVA Transformer)", ar: "محول 1B1-TR-46-2A, B" }, relay: "REF 615 (ABB)", voltage: "3.3 kV", power: "2.0 MVA", inputs: { rated: 349.9, ctPhase: 500, ctGround: 50, ocFactor: 1.3, gfFactor: 0.2 }, tcc: { pickup: 0.91, dial: "0.6 (Time Dial)", curve: "IEC VI", inst: "17 (x CT Sec) / 40ms" } },
+            "1B1-TR-46-3A": { substation: "1B1", type: "switchgear", name: { en: "1B1-TR-46-3A, B (2.5 MVA Transformer)", ar: "محول 1B1-TR-46-3A, B" }, relay: "REF 615 (ABB)", voltage: "3.3 kV", power: "2.5 MVA", inputs: { rated: 437.4, ctPhase: 600, ctGround: 50, ocFactor: 1.3, gfFactor: 0.2 }, tcc: { pickup: 0.95, dial: "0.58 (Time Dial)", curve: "IEC VI", inst: "17 (x CT Sec) / 40ms" } },
+            "4B1-EGSB-6-1": { substation: "4B1", type: "switchgear", name: { en: "4B1-EGSB-6-1 (Emergency Power Incomer - 455kVA Gen)", ar: "مغذي الطوارئ 4B1-EGSB-6-1" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "455 kVA Gen (364 kW)", inputs: { rated: 691.3, ctPhase: 1000, ctGround: 1000, ocFactor: 1.1, gfFactor: 0.3 }, tcc: { pickup: 0.77, dial: "0.25 (Time Dial)", curve: "IEC VI", inst: "Disable" } },
+            "4B1-TR-46-1A": { substation: "4B1", type: "switchgear", name: { en: "4B1-TR-46-1A, B (2 MVA Transformer)", ar: "محول 4B1-TR-46-1A, B" }, relay: "REF 615 (ABB)", voltage: "3.3/0.4 kV", power: "2 MVA", inputs: { rated: 349.9, ctPhase: 500, ctGround: 50, ocFactor: 1.3, gfFactor: 0.2 }, tcc: { pickup: 0.91, dial: "0.42 (Time Dial)", curve: "IEC Very Inv.", inst: "10 (x CT Sec) / 0.04s" } },
+            "52-PM-003A": { substation: "4B1", type: "motor", name: { en: "52-PM-003A,B (175kW Motor)", ar: "محرك 52-PM-003A,B" }, relay: "REM 615 (ABB)", voltage: "0.38 kV", power: "175 kW", inputs: { rated: 300, safeStall: 20, ctPhase: 60, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.62, dial: "550 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "52-PM-201A": { substation: "4B1", type: "motor", name: { en: "52-PM-201A,B (180kW Motor)", ar: "محرك 52-PM-201A,B" }, relay: "REM 615 (ABB)", voltage: "0.38 kV", power: "180 kW", inputs: { rated: 310, safeStall: 20, ctPhase: 60, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.62, dial: "600 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "52-PM-202A": { substation: "4B1", type: "motor", name: { en: "52-PM-202A,B (185kW Motor)", ar: "محرك 52-PM-202A,B" }, relay: "REM 615 (ABB)", voltage: "0.38 kV", power: "185 kW", inputs: { rated: 320, safeStall: 20, ctPhase: 60, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.63, dial: "300 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "52-PM-203A": { substation: "4B1", type: "motor", name: { en: "52-PM-203A,B (110kW Motor)", ar: "محرك 52-PM-203A,B" }, relay: "REM 615 (ABB)", voltage: "0.38 kV", power: "110 kW", inputs: { rated: 190, safeStall: 20, ctPhase: 50, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.46, dial: "650 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "52-PM-206A": { substation: "4B1", type: "motor", name: { en: "52-PM-206A,B (132kW Motor)", ar: "محرك 52-PM-206A,B" }, relay: "REM 615 (ABB)", voltage: "0.38 kV", power: "132 kW", inputs: { rated: 230, safeStall: 20, ctPhase: 50, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.55, dial: "650 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "09-PM-104A": { substation: "1E1", type: "motor", name: { en: "09-PM-104A,B (Alkydfining Feed Pump - 150kW)", ar: "مضخة تغذية الألكلة 09-PM-104A,B" }, relay: "REM 615 (ABB)", voltage: "3.3 kV", power: "150 kW", inputs: { rated: 31.3, safeStall: 40, ctPhase: 50, ctGround: 50, lrcRatio: 6, ocFactor: 1.1, gfFactor: 0.2 }, tcc: { pickup: 0.63, dial: "1000 (Time Constant)", curve: "Thermal Overload", inst: "-" } },
+            "1E1-MCC-6-1": { substation: "1E1", type: "switchgear", name: { en: "1E1-MCC-6-1A, B (0.38kV Incomer - 2MVA TR)", ar: "المغذي الداخل 1E1-MCC-6-1A, B" }, relay: "REF 620 (ABB)", voltage: "0.38 kV", power: "2 MVA TR", inputs: { rated: 3038.7, ctPhase: 3000, ctGround: 3150, ocFactor: 1.3, gfFactor: 0.3 }, tcc: { pickup: 1.32, dial: "0.52 (Time Dial)", curve: "IEC VI", inst: "Disable" } }
+        };
+
+        const lang = {
+            en: {
+                title: "Karbala Refinery - Engineering Assistant", substations: "Substations",
+                welcomeTitle: "Welcome to KRP Engineering Assistant",
+                welcomeText: "Please select a substation from the left sidebar or search for an equipment tag to view calculations and settings.",
+                relay: "Relay Type:", ct: "Phase CT Ratio:", gct: "Ground CT Ratio:", voltage: "Voltage:", power: "Rating / Power:", sub: "Substation:",
+                tccTitle: "TCC Graph Data (ETAP)", notes: "📝 Engineering Notes / Remarks",
+                notePlaceholder: "Type your engineering notes here. It will be saved automatically...",
+                inputs: "1. Electrical Inputs", rated: "Rated / Bus Current [A]:", ctRatio: "Phase CT Ratio (Primary):", gctRatio: "Ground CT Ratio (Primary):",
+                safeStall: "Safe Stall Time (Hot) [s]:", lrcSetting: "Locked Rotor Current (x Ir):", ocFactor: "Overload Factor (51):", gfFactor: "Ground Fault Factor (51N):",
+                outputs: "2. Auto-Calculated Settings", thermal: "49M - Thermal Overload", jam: "51LR - Jam Protection", tau: "Time Constant (τ)",
+                oc51: "51 - Overcurrent (PHLPTOC)", ef51N: "51N / 50G - Earth Fault", ef50G: "50G - Earth Fault (Standard)",
+                formula49: "Ir x 1.1 x (1 / Phase CT)", formula51LR: "Ir x 2.5 x (1 / Phase CT)", formulaTau: "Safe Stall / Ln(LRC² / (LRC² - (Ir*1.1)²))",
+                formula51: "Rated Current x Overload Factor x (1 / Phase CT)", formula51N: "Rated Current x GF Factor x (1 / Ground CT)", formula50G: "GF Level x 0.2 x (1 / Ground CT)",
+                btnLang: "العربية", btnPrint: "🖨️ Print / PDF"
+            },
+            ar: {
+                title: "مصفاة كربلاء - المساعد الهندسي", substations: "المحطات الفرعية",
+                welcomeTitle: "مرحباً بك في المساعد الهندسي لمصفاة كربلاء",
+                welcomeText: "الرجاء اختيار محطة فرعية من القائمة الجانبية أو البحث عن اسم المعدة لعرض الحسابات والإعدادات.",
+                relay: "نوع المرحل:", ct: "نسبة CT للفازات:", gct: "نسبة CT للأرضي:", voltage: "الجهد:", power: "القدرة / الحمل:", sub: "المحطة:",
+                tccTitle: "بيانات منحنيات ETAP (TCC)", notes: "📝 الملاحظات الهندسية / التوصيات",
+                notePlaceholder: "اكتب ملاحظاتك الهندسية هنا. سيتم حفظها تلقائياً...",
+                inputs: "1. المدخلات الكهربائية", rated: "تيار الحمل / المقنن [أمبير]:", ctRatio: "نسبة CT للفازات (الابتدائي):", gctRatio: "نسبة CT للأرضي (الابتدائي):",
+                safeStall: "وقت القفل الآمن (ساخن) [ثانية]:", lrcSetting: "تيار القفل الدوار (x المقنن):", ocFactor: "معامل الحمل الزائد (51):", gfFactor: "معامل العطل الأرضي (51N):",
+                outputs: "2. الإعدادات المحسوبة تلقائياً", thermal: "49M - الحمل الحراري الزائد", jam: "51LR - حماية الانحشار", tau: "ثابت الوقت (τ)",
+                oc51: "51 - التيار الزائد (PHLPTOC)", ef51N: "51N / 50G - العطل الأرضي", ef50G: "50G - العطل الأرضي (قياسي)",
+                formula49: "التيار المقنن × 1.1 × (1 / CT الفازات)", formula51LR: "التيار المقنن × 2.5 × (1 / CT الفازات)", formulaTau: "وقت القفل الآمن / Ln(LRC² / (LRC² - (التيار المقنن*1.1)²))",
+                formula51: "تيار الحمل × معامل الزيادة × (1 / CT الفازات)", formula51N: "تيار الحمل × معامل الأرضي × (1 / CT الأرضي)", formula50G: "مستوى العطل × 0.2 × (1 / CT الأرضي)",
+                btnLang: "English", btnPrint: "🖨️ طباعة / PDF"
+            }
+        };
+
+        let currentLang = 'en';
+        let currentEquipment = null;
+        let currentEquipKey = null;
+
+        function init() {
+            populateSidebar();
+            toggleLanguage();
+        }
+
+        function populateSidebar() {
+            const subs = [...new Set(Object.values(equipmentDB).map(e => e.substation))];
+            const list = document.getElementById('substationList');
+            list.innerHTML = `<li onclick="filterBySubstation('all', this)" class="active">${currentLang === 'en' ? 'All Substations' : 'كل المحطات'}</li>`;
+            subs.forEach(sub => { list.innerHTML += `<li onclick="filterBySubstation('${sub}', this)">${sub}</li>`; });
+        }
+
+        function filterBySubstation(sub, element) {
+            document.querySelectorAll('.substation-list li').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+            document.getElementById('searchInput').value = '';
+            document.getElementById('noResult').classList.add('hidden');
+            document.getElementById('equipmentDetails').classList.add('hidden');
+            document.getElementById('welcomeMsg').classList.remove('hidden');
+            if (sub === 'all') {
+                document.getElementById('welcomeText').innerText = currentLang === 'en' ? "Showing all equipment. Please search for a tag or click a substation." : "يتم عرض جميع المعدات. يرجى البحث عن علامة أو النقر على محطة.";
+            } else {
+                const equips = Object.keys(equipmentDB).filter(k => equipmentDB[k].substation === sub);
+                document.getElementById('welcomeText').innerText = currentLang === 'en' ? `Equipment in ${sub}: ` + equips.join(', ') : `المعدات في ${sub}: ` + equips.join(', ');
+            }
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            document.getElementById('htmlRoot').dir = currentLang === 'en' ? 'ltr' : 'rtl';
+            document.getElementById('htmlRoot').lang = currentLang;
+            document.getElementById('siteTitle').innerText = lang[currentLang].title;
+            document.getElementById('lblSubstations').innerText = lang[currentLang].substations;
+            document.getElementById('welcomeTitle').innerText = lang[currentLang].welcomeTitle;
+            document.getElementById('welcomeText').innerText = lang[currentLang].welcomeText;
+            document.getElementById('searchInput').placeholder = currentLang === 'en' ? "Search (e.g., 09-PM-104A, 1E1-MCC)" : "ابحث (مثال: 09-PM-104A, 1E1-MCC)";
+            document.getElementById('langBtn').innerText = lang[currentLang].btnLang;
+            document.getElementById('btnPrint').innerText = lang[currentLang].btnPrint;
+            document.getElementById('lblRelayType').innerText = lang[currentLang].relay;
+            document.getElementById('lblCT').innerText = lang[currentLang].ct;
+            document.getElementById('lblGCT').innerText = lang[currentLang].gct;
+            document.getElementById('lblVoltage').innerText = lang[currentLang].voltage;
+            document.getElementById('lblPower').innerText = lang[currentLang].power;
+            document.getElementById('lblSubstation').innerText = lang[currentLang].sub;
+            document.getElementById('lblTccTitle').innerText = lang[currentLang].tccTitle;
+            document.getElementById('lblInputs').innerText = lang[currentLang].inputs;
+            document.getElementById('lblRatedCurrent').innerText = lang[currentLang].rated;
+            document.getElementById('lblCTRatio').innerText = lang[currentLang].ctRatio;
+            document.getElementById('lblGCTRatio').innerText = lang[currentLang].gctRatio;
+            document.getElementById('lblSafeStall').innerText = lang[currentLang].safeStall;
+            document.getElementById('lblLRCSetting').innerText = lang[currentLang].lrcSetting;
+            document.getElementById('lblOcFactor').innerText = lang[currentLang].ocFactor;
+            document.getElementById('lblGfFactor').innerText = lang[currentLang].gfFactor;
+            document.getElementById('lblOutputs').innerText = lang[currentLang].outputs;
+            document.getElementById('lbl49M').innerText = lang[currentLang].thermal;
+            document.getElementById('lbl51LR').innerText = lang[currentLang].jam;
+            document.getElementById('lblTau').innerText = lang[currentLang].tau;
+            document.getElementById('lbl51').innerText = lang[currentLang].oc51;
+            document.getElementById('lbl51N').innerText = lang[currentLang].ef51N;
+            document.getElementById('lbl50G').innerText = lang[currentLang].ef50G;
+            document.getElementById('formula49M').innerText = lang[currentLang].formula49;
+            document.getElementById('formula51LR').innerText = lang[currentLang].formula51LR;
+            document.getElementById('formulaTau').innerText = lang[currentLang].formulaTau;
+            document.getElementById('formula51').innerText = lang[currentLang].formula51;
+            document.getElementById('formula51N').innerText = lang[currentLang].formula51N;
+            document.getElementById('formula50G').innerText = lang[currentLang].formula50G;
+            document.getElementById('lblNotes').innerText = lang[currentLang].notes;
+            document.getElementById('equipNotes').placeholder = lang[currentLang].notePlaceholder;
+            populateSidebar();
+            if (currentEquipment) document.getElementById('equipName').innerText = currentEquipment.name[currentLang];
+        }
+
+        function searchEquipment() {
+            const query = document.getElementById('searchInput').value.toUpperCase();
+            const detailsDiv = document.getElementById('equipmentDetails');
+            const noResultDiv = document.getElementById('noResult');
+            const welcomeMsg = document.getElementById('welcomeMsg');
+            if (query.length < 2) {
+                detailsDiv.classList.add('hidden');
+                noResultDiv.classList.add('hidden');
+                welcomeMsg.classList.remove('hidden');
+                return;
+            }
+            let foundKey = null;
+            for (let key in equipmentDB) {
+                if (key.toUpperCase().includes(query)) { foundKey = key; break; }
+            }
+            if (foundKey) {
+                currentEquipment = equipmentDB[foundKey];
+                currentEquipKey = foundKey;
+                noResultDiv.classList.add('hidden');
+                welcomeMsg.classList.add('hidden');
+                detailsDiv.classList.remove('hidden');
+                document.getElementById('equipName').innerText = currentEquipment.name[currentLang];
+                document.getElementById('valRelayType').innerText = currentEquipment.relay;
+                document.getElementById('valCT').innerText = currentEquipment.inputs.ctPhase + " / 1 A";
+                document.getElementById('valGCT').innerText = currentEquipment.inputs.ctGround + " / 1 A";
+                document.getElementById('valVoltage').innerText = currentEquipment.voltage;
+                document.getElementById('valPower').innerText = currentEquipment.power;
+                document.getElementById('valSubstation').innerText = currentEquipment.substation;
+                if (currentEquipment.tcc) {
+                    document.getElementById('tccSection').classList.remove('hidden');
+                    document.getElementById('valTccPickup').innerText = currentEquipment.tcc.pickup;
+                    document.getElementById('valTccDial').innerText = currentEquipment.tcc.dial;
+                    document.getElementById('valTccCurve').innerText = currentEquipment.tcc.curve;
+                    document.getElementById('valTccInst').innerText = currentEquipment.tcc.inst;
+                } else document.getElementById('tccSection').classList.add('hidden');
+
+                if (currentEquipment.type === 'motor') {
+                    document.getElementById('badgeType').innerText = "MOTOR";
+                    document.getElementById('badgeType').style.background = "#004b87";
+                    document.getElementById('badgeType').style.color = "#fff";
+                    document.getElementById('motorInputs').classList.remove('hidden');
+                    document.getElementById('motorOutputs').classList.remove('hidden');
+                    document.getElementById('switchgearInputs').classList.add('hidden');
+                    document.getElementById('switchgearOutputs').classList.add('hidden');
+                    document.getElementById('inSafeStall').value = currentEquipment.inputs.safeStall;
+                    document.getElementById('inLRCSetting').value = currentEquipment.inputs.lrcRatio;
+                } else {
+                    document.getElementById('badgeType').innerText = "SWITCHGEAR / GEN";
+                    document.getElementById('badgeType').style.background = "#f39c12";
+                    document.getElementById('badgeType').style.color = "#000";
+                    document.getElementById('motorInputs').classList.add('hidden');
+                    document.getElementById('motorOutputs').classList.add('hidden');
+                    document.getElementById('switchgearInputs').classList.remove('hidden');
+                    document.getElementById('switchgearOutputs').classList.remove('hidden');
+                    document.getElementById('inOcFactor').value = currentEquipment.inputs.ocFactor;
+                    document.getElementById('inGfFactor').value = currentEquipment.inputs.gfFactor;
+                }
+                document.getElementById('inRatedCurrent').value = currentEquipment.inputs.rated;
+                document.getElementById('inCTRatio').value = currentEquipment.inputs.ctPhase;
+                document.getElementById('inGCTRatio').value = currentEquipment.inputs.ctGround;
+                loadNote();
+                calculateAll();
+            } else {
+                detailsDiv.classList.add('hidden');
+                welcomeMsg.classList.add('hidden');
+                noResultDiv.classList.remove('hidden');
+            }
+        }
+
+        function calculateAll() {
+            if (!currentEquipment) return;
+            const rated = parseFloat(document.getElementById('inRatedCurrent').value) || 0;
+            const ctPhase = parseFloat(document.getElementById('inCTRatio').value) || 1;
+            const ctGround = parseFloat(document.getElementById('inGCTRatio').value) || 1;
+            const calc50G = rated * 0.2 * (1 / ctGround);
+            document.getElementById('out50G').innerText = calc50G.toFixed(2);
+            if (currentEquipment.type === 'motor') {
+                const safeStall = parseFloat(document.getElementById('inSafeStall').value) || 1;
+                const lrcRatio = parseFloat(document.getElementById('inLRCSetting').value) || 6;
+                const calc49M = rated * 1.1 * (1 / ctPhase);
+                document.getElementById('out49M').innerText = calc49M.toFixed(2);
+                const calc51LR = rated * 2.5 * (1 / ctPhase);
+                document.getElementById('out51LR').innerText = calc51LR.toFixed(2);
+                if (rated > 0 && lrcRatio > 1) {
+                    const numerator = Math.pow(lrcRatio, 2);
+                    const denominator = numerator - Math.pow(1.1, 2);
+                    if (denominator > 0) {
+                        const tau = safeStall / Math.log(numerator / denominator);
+                        document.getElementById('outTau').innerText = tau.toFixed(0);
+                    } else document.getElementById('outTau').innerText = "Error";
+                } else document.getElementById('outTau').innerText = "0.0";
+            } else {
+                const ocFactor = parseFloat(document.getElementById('inOcFactor').value) || 1.3;
+                const gfFactor = parseFloat(document.getElementById('inGfFactor').value) || 0.3;
+                const calc51 = rated * ocFactor * (1 / ctPhase);
+                document.getElementById('out51').innerText = calc51.toFixed(2);
+                const calc51N = rated * gfFactor * (1 / ctGround);
+                document.getElementById('out51N').innerText = calc51N.toFixed(2);
+            }
+        }
+
+        function saveNote() {
+            if (!currentEquipKey) return;
+            localStorage.setItem('note_' + currentEquipKey, document.getElementById('equipNotes').value);
+            const msg = document.getElementById('noteSavedMsg');
+            msg.style.display = 'block';
+            setTimeout(() => { msg.style.display = 'none'; }, 2000);
+        }
+
+        function loadNote() {
+            if (!currentEquipKey) return;
+            document.getElementById('equipNotes').value = localStorage.getItem('note_' + currentEquipKey) || '';
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
